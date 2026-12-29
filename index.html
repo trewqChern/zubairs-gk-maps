@@ -1,0 +1,2329 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#05070c" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Zubair's GK — Info-Populated Interactive Maps</title>
+<link rel="manifest" href="./manifest.json" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root {
+--bg: #05070c;
+--bg-ocean: radial-gradient(circle at 50% 42%, #0c1729 0%, #050912 72%, #020408 100%);
+--surface: rgba(13, 19, 31, 0.92);
+--surface-solid: #0d131f;
+--surface-2: #141d2e;
+--surface-3: #1c2840;
+--border: rgba(148, 163, 184, 0.18);
+--border-strong: rgba(148, 163, 184, 0.34);
+--text: #f1f5f9;
+--text-muted: #94a3b8;
+--text-dim: #64748b;
+--accent: #22d3ee;
+--accent-soft: rgba(34, 211, 238, 0.14);
+--emerald: #10b981;
+--emerald-soft: rgba(16, 185, 129, 0.16);
+--amber: #f59e0b;
+--amber-soft: rgba(245, 158, 11, 0.16);
+--rose: #f43f5e;
+--rose-soft: rgba(244, 63, 94, 0.16);
+--land-fill: #132035;
+--land-fill-alt: #16263f;
+--land-stroke: #2c4366;
+--land-hover: #1d3150;
+--grat-stroke: rgba(148, 163, 184, 0.08);
+--tropic-stroke: rgba(245, 158, 11, 0.35);
+--div-label: rgba(203, 213, 225, 0.42);
+--badge-bg: rgba(9, 14, 24, 0.9);
+--badge-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+--fscale: 1;
+--radius: 14px;
+}
+[data-theme="light"] {
+--bg: #eef3f9;
+--bg-ocean: radial-gradient(circle at 50% 42%, #dceaf9 0%, #c8dcf2 75%, #bad2ec 100%);
+--surface: rgba(255, 255, 255, 0.94);
+--surface-solid: #ffffff;
+--surface-2: #f1f5f9;
+--surface-3: #e2e8f0;
+--border: rgba(15, 23, 42, 0.12);
+--border-strong: rgba(15, 23, 42, 0.24);
+--text: #0f172a;
+--text-muted: #475569;
+--text-dim: #64748b;
+--accent: #0284c7;
+--accent-soft: rgba(2, 132, 199, 0.12);
+--emerald: #059669;
+--emerald-soft: rgba(5, 150, 105, 0.13);
+--amber: #d97706;
+--amber-soft: rgba(217, 119, 6, 0.14);
+--rose: #e11d48;
+--rose-soft: rgba(225, 29, 72, 0.13);
+--land-fill: #f8fafc;
+--land-fill-alt: #f1f5f9;
+--land-stroke: #94a3b8;
+--land-hover: #e2e8f0;
+--grat-stroke: rgba(15, 23, 42, 0.08);
+--tropic-stroke: rgba(217, 119, 6, 0.45);
+--div-label: rgba(30, 41, 59, 0.36);
+--badge-bg: rgba(255, 255, 255, 0.94);
+--badge-shadow: 0 3px 10px rgba(15, 23, 42, 0.16);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+margin: 0;
+padding: 0;
+width: 100%;
+height: 100%;
+overflow: hidden;
+background: var(--bg);
+color: var(--text);
+font-family: 'Hind Siliguri', 'Inter', system-ui, -apple-system, sans-serif;
+font-size: calc(14px * var(--fscale));
+-webkit-font-smoothing: antialiased;
+}
+/* App Shell + Virtual Landscape 90°/270° */
+#appShell {
+position: fixed;
+top: 0;
+left: 0;
+width: 100vw;
+height: 100dvh;
+display: flex;
+flex-direction: column;
+background: var(--bg);
+overflow: hidden;
+transform-origin: top left;
+}
+body.rot-90 #appShell {
+width: 100dvh;
+height: 100vw;
+transform: rotate(90deg) translateY(-100%);
+}
+body.rot-270 #appShell {
+width: 100dvh;
+height: 100vw;
+transform: rotate(270deg) translateX(-100%);
+}
+/* Top Bar */
+.topbar {
+flex: 0 0 auto;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 6px;
+padding: 8px 10px;
+background: var(--surface);
+border-bottom: 1px solid var(--border);
+z-index: 30;
+}
+.switcher {
+display: inline-flex;
+background: var(--surface-2);
+border: 1px solid var(--border);
+border-radius: 10px;
+padding: 2px;
+gap: 2px;
+flex-shrink: 0;
+}
+.sw-btn {
+border: none;
+background: transparent;
+color: var(--text-muted);
+font: inherit;
+font-weight: 700;
+font-size: calc(12.5px * var(--fscale));
+padding: 5px 10px;
+border-radius: 8px;
+cursor: pointer;
+white-space: nowrap;
+transition: all 0.15s ease;
+}
+.sw-btn.active {
+background: var(--accent);
+color: #03111c;
+box-shadow: 0 2px 8px rgba(34, 211, 238, 0.35);
+}
+.top-actions {
+display: flex;
+align-items: center;
+gap: 5px;
+overflow-x: auto;
+scrollbar-width: none;
+}
+.top-actions::-webkit-scrollbar { display: none; }
+.tbtn {
+border: 1px solid var(--border);
+background: var(--surface-2);
+color: var(--text);
+font: inherit;
+font-size: calc(12px * var(--fscale));
+font-weight: 600;
+height: 32px;
+padding: 0 9px;
+border-radius: 9px;
+cursor: pointer;
+display: inline-flex;
+align-items: center;
+gap: 4px;
+white-space: nowrap;
+flex-shrink: 0;
+transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+.tbtn:active { transform: scale(0.96); }
+.tbtn.active {
+background: var(--amber-soft);
+border-color: var(--amber);
+color: var(--amber);
+}
+.tbtn.icon-only { padding: 0 8px; font-weight: 700; }
+/* Layer Filter Strip */
+.layer-bar {
+flex: 0 0 auto;
+display: flex;
+align-items: center;
+gap: 6px;
+padding: 7px 10px;
+background: var(--surface);
+border-bottom: 1px solid var(--border);
+overflow-x: auto;
+scrollbar-width: none;
+z-index: 25;
+}
+.layer-bar::-webkit-scrollbar { display: none; }
+.lpill {
+border: 1px solid var(--border);
+background: var(--surface-2);
+color: var(--text-muted);
+font: inherit;
+font-size: calc(12px * var(--fscale));
+font-weight: 600;
+padding: 4px 10px;
+border-radius: 999px;
+cursor: pointer;
+display: inline-flex;
+align-items: center;
+gap: 5px;
+white-space: nowrap;
+flex-shrink: 0;
+transition: all 0.15s ease;
+}
+.lpill .dot {
+width: 8px;
+height: 8px;
+border-radius: 50%;
+flex-shrink: 0;
+}
+.lpill.active {
+background: var(--surface-3);
+color: var(--text);
+border-color: var(--pill-color, var(--accent));
+box-shadow: 0 0 0 1px var(--pill-color, var(--accent)) inset;
+}
+.lpill.hy-pill.active {
+background: var(--amber-soft);
+border-color: var(--amber);
+color: var(--amber);
+box-shadow: none;
+}
+.mastered-chip {
+margin-left: auto;
+font-size: calc(11.5px * var(--fscale));
+font-weight: 700;
+color: var(--emerald);
+background: var(--emerald-soft);
+border: 1px solid rgba(16, 185, 129, 0.3);
+padding: 3px 9px;
+border-radius: 999px;
+white-space: nowrap;
+flex-shrink: 0;
+}
+/* Main Workspace (Map + Desktop Side Drawer) */
+.workspace {
+flex: 1 1 auto;
+position: relative;
+display: flex;
+min-height: 0;
+overflow: hidden;
+}
+.map-stage {
+flex: 1 1 auto;
+position: relative;
+overflow: hidden;
+background: var(--bg-ocean);
+touch-action: none;
+user-select: none;
+cursor: grab;
+}
+.map-stage.dragging { cursor: grabbing; }
+#svgTransform {
+position: absolute;
+top: 0;
+left: 0;
+transform-origin: 0 0;
+will-change: transform;
+pointer-events: none;
+}
+#mapSvg {
+display: block;
+overflow: visible;
+}
+.geo-land {
+fill: var(--land-fill);
+stroke: var(--land-stroke);
+stroke-linejoin: round;
+stroke-linecap: round;
+vector-effect: non-scaling-stroke;
+stroke-width: 1px;
+transition: fill 0.2s;
+}
+.geo-land:nth-child(even) { fill: var(--land-fill-alt); }
+.geo-line {
+fill: none;
+stroke: #38bdf8;
+stroke-opacity: 0.45;
+vector-effect: non-scaling-stroke;
+stroke-width: 1.4px;
+}
+.grat-line {
+fill: none;
+stroke: var(--grat-stroke);
+vector-effect: non-scaling-stroke;
+stroke-width: 1px;
+stroke-dasharray: 4 4;
+}
+.tropic-line {
+fill: none;
+stroke: var(--tropic-stroke);
+vector-effect: non-scaling-stroke;
+stroke-width: 1.2px;
+stroke-dasharray: 6 4;
+}
+.tropic-text {
+fill: var(--amber);
+font-size: 11px;
+font-weight: 700;
+opacity: 0.78;
+font-family: 'Hind Siliguri', sans-serif;
+}
+.div-label {
+fill: var(--div-label);
+font-size: 16px;
+font-weight: 700;
+text-anchor: middle;
+dominant-baseline: central;
+letter-spacing: 0.4px;
+font-family: 'Hind Siliguri', sans-serif;
+pointer-events: none;
+}
+/* Screen-space Pin Overlay */
+#pinLayer {
+position: absolute;
+inset: 0;
+pointer-events: none;
+overflow: hidden;
+z-index: 10;
+}
+.map-pin {
+position: absolute;
+left: 0;
+top: 0;
+transform: translate3d(-9999px, -9999px, 0);
+pointer-events: auto;
+cursor: pointer;
+z-index: 2;
+}
+.map-pin.is-hy { z-index: 4; }
+.map-pin.has-badge { z-index: 6; }
+.map-pin.is-selected { z-index: 20; }
+.pin-hit {
+position: absolute;
+left: -16px;
+top: -16px;
+width: 32px;
+height: 32px;
+display: flex;
+align-items: center;
+justify-content: center;
+}
+.pin-dot {
+width: 10px;
+height: 10px;
+border-radius: 50%;
+background: var(--pin-color, #22d3ee);
+border: 2px solid #ffffff;
+box-shadow: 0 0 10px var(--pin-color, #22d3ee), 0 1px 4px rgba(0, 0, 0, 0.7);
+transition: transform 0.16s ease, box-shadow 0.16s ease;
+position: relative;
+}
+.map-pin.is-hy .pin-dot {
+width: 12px;
+height: 12px;
+box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14), 0 0 14px var(--pin-color, #22d3ee);
+}
+.map-pin.is-mastered .pin-dot::after {
+content: '✓';
+position: absolute;
+right: -7px;
+top: -7px;
+width: 12px;
+height: 12px;
+border-radius: 50%;
+background: #10b981;
+color: #02140d;
+font-size: 8px;
+font-weight: 900;
+display: flex;
+align-items: center;
+justify-content: center;
+border: 1.5px solid #05070c;
+}
+.map-pin.is-selected .pin-dot {
+transform: scale(1.45);
+box-shadow: 0 0 0 5px rgba(34, 211, 238, 0.32), 0 0 18px var(--pin-color, #22d3ee);
+}
+.pin-badge {
+position: absolute;
+background: var(--badge-bg);
+border: 1px solid var(--border-strong);
+border-left: 3px solid var(--pin-color, #22d3ee);
+border-radius: 8px;
+padding: 3px 7px;
+box-shadow: var(--badge-shadow);
+max-width: 172px;
+pointer-events: auto;
+line-height: 1.2;
+transition: border-color 0.15s, transform 0.15s;
+}
+.map-pin.is-selected .pin-badge {
+border-color: var(--accent);
+border-left-color: var(--pin-color, #22d3ee);
+box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.3), var(--badge-shadow);
+}
+.pin-badge.pos-tr { left: 10px; bottom: 7px; }
+.pin-badge.pos-br { left: 10px; top: 7px; }
+.pin-badge.pos-tl { right: 10px; bottom: 7px; }
+.pin-badge.pos-bl { right: 10px; top: 7px; }
+.pb-name {
+font-size: calc(11.2px * var(--fscale));
+font-weight: 700;
+color: var(--text);
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+display: flex;
+align-items: center;
+gap: 3px;
+}
+.pb-hy {
+color: var(--amber);
+font-size: 9.5px;
+flex-shrink: 0;
+}
+.pb-fact {
+font-size: calc(9.8px * var(--fscale));
+font-weight: 500;
+color: var(--text-muted);
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+margin-top: 1px;
+}
+.map-pin.quiz-hidden .pb-name,
+.map-pin.quiz-hidden .pb-fact {
+display: none;
+}
+.map-pin.quiz-hidden .pin-badge {
+padding: 2px 6px;
+border-radius: 999px;
+border-left-width: 1px;
+}
+.map-pin.quiz-hidden .pin-badge::after {
+content: '❓';
+font-size: 10px;
+}
+/* Floating Map Controls */
+.map-controls {
+position: absolute;
+left: 10px;
+bottom: 14px;
+display: flex;
+flex-direction: column;
+gap: 6px;
+z-index: 18;
+}
+.ctrl-group {
+display: flex;
+flex-direction: column;
+background: var(--surface);
+border: 1px solid var(--border);
+border-radius: 12px;
+overflow: hidden;
+box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.cbtn {
+border: none;
+background: transparent;
+color: var(--text);
+font: inherit;
+font-size: 16px;
+font-weight: 700;
+width: 38px;
+height: 36px;
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: center;
+border-bottom: 1px solid var(--border);
+}
+.cbtn:last-child { border-bottom: none; }
+.cbtn:active { background: var(--surface-3); }
+.density-btn {
+border: 1px solid var(--border);
+background: var(--surface);
+color: var(--text);
+font: inherit;
+font-size: calc(11.5px * var(--fscale));
+font-weight: 700;
+padding: 7px 11px;
+border-radius: 11px;
+cursor: pointer;
+box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+display: inline-flex;
+align-items: center;
+gap: 5px;
+white-space: nowrap;
+}
+.density-btn.mode-all { border-color: var(--accent); color: var(--accent); }
+.zoom-pill {
+position: absolute;
+right: 10px;
+top: 10px;
+background: var(--surface);
+border: 1px solid var(--border);
+border-radius: 999px;
+padding: 4px 10px;
+font-size: 11px;
+font-weight: 700;
+color: var(--text-muted);
+z-index: 16;
+pointer-events: none;
+display: flex;
+align-items: center;
+gap: 7px;
+}
+.quiz-banner {
+position: absolute;
+left: 50%;
+top: 10px;
+transform: translateX(-50%);
+background: var(--amber-soft);
+border: 1px solid var(--amber);
+color: var(--amber);
+border-radius: 999px;
+padding: 4px 12px;
+font-size: calc(11.5px * var(--fscale));
+font-weight: 700;
+z-index: 16;
+display: none;
+white-space: nowrap;
+}
+.quiz-banner.show { display: inline-flex; align-items: center; gap: 6px; }
+/* Search Overlay Dropdown */
+.search-backdrop {
+position: absolute;
+inset: 0;
+background: rgba(2, 6, 14, 0.6);
+z-index: 50;
+display: none;
+align-items: flex-start;
+justify-content: center;
+padding: 14px 12px;
+}
+.search-backdrop.open { display: flex; }
+.search-modal {
+width: 100%;
+max-width: 480px;
+background: var(--surface-solid);
+border: 1px solid var(--border-strong);
+border-radius: 16px;
+box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+overflow: hidden;
+display: flex;
+flex-direction: column;
+max-height: 76%;
+}
+.search-head {
+display: flex;
+align-items: center;
+gap: 8px;
+padding: 10px 12px;
+border-bottom: 1px solid var(--border);
+}
+.search-input {
+flex: 1;
+border: none;
+background: transparent;
+color: var(--text);
+font: inherit;
+font-size: calc(14.5px * var(--fscale));
+outline: none;
+}
+.search-results {
+overflow-y: auto;
+padding: 6px;
+display: flex;
+flex-direction: column;
+gap: 4px;
+}
+.sres-item {
+border: 1px solid transparent;
+background: transparent;
+color: var(--text);
+text-align: left;
+width: 100%;
+padding: 8px 10px;
+border-radius: 10px;
+cursor: pointer;
+display: flex;
+align-items: flex-start;
+gap: 9px;
+font: inherit;
+}
+.sres-item:hover, .sres-item:active {
+background: var(--surface-2);
+border-color: var(--border);
+}
+.sres-dot {
+width: 10px;
+height: 10px;
+border-radius: 50%;
+margin-top: 5px;
+flex-shrink: 0;
+}
+.sres-title { font-weight: 700; font-size: calc(13.5px * var(--fscale)); }
+.sres-sub { font-size: calc(11.5px * var(--fscale)); color: var(--text-muted); margin-top: 1px; }
+.sres-map {
+margin-left: auto;
+font-size: 10.5px;
+font-weight: 700;
+padding: 2px 7px;
+border-radius: 999px;
+background: var(--surface-3);
+color: var(--text-muted);
+flex-shrink: 0;
+}
+/* Pin Info Drawer (Bottom Sheet on Mobile, Side Panel on Desktop) */
+.drawer {
+position: absolute;
+left: 0;
+right: 0;
+bottom: 0;
+max-height: 70%;
+background: var(--surface-solid);
+border-top: 1px solid var(--border-strong);
+border-radius: 18px 18px 0 0;
+box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.55);
+z-index: 35;
+display: flex;
+flex-direction: column;
+transform: translateY(105%);
+transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.drawer.open { transform: translateY(0); }
+@media (min-width: 900px) {
+.drawer {
+position: relative;
+flex: 0 0 0;
+width: 0;
+max-height: none;
+height: 100%;
+border-top: none;
+border-left: 1px solid var(--border);
+border-radius: 0;
+box-shadow: none;
+transform: none;
+overflow: hidden;
+transition: flex-basis 0.22s ease, width 0.22s ease;
+}
+.drawer.open {
+flex: 0 0 400px;
+width: 400px;
+}
+}
+.drawer-handle {
+width: 40px;
+height: 4px;
+border-radius: 999px;
+background: var(--border-strong);
+margin: 8px auto 2px;
+flex-shrink: 0;
+}
+@media (min-width: 900px) { .drawer-handle { display: none; } }
+.drawer-header {
+padding: 10px 14px 10px;
+border-bottom: 1px solid var(--border);
+display: flex;
+align-items: flex-start;
+justify-content: space-between;
+gap: 10px;
+flex-shrink: 0;
+}
+.dh-badges {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+gap: 5px;
+margin-bottom: 4px;
+}
+.badge-chip {
+font-size: calc(10.5px * var(--fscale));
+font-weight: 700;
+padding: 2px 8px;
+border-radius: 999px;
+display: inline-flex;
+align-items: center;
+gap: 4px;
+}
+.dh-title {
+margin: 0;
+font-size: calc(17.5px * var(--fscale));
+font-weight: 700;
+line-height: 1.25;
+}
+.dh-sub {
+font-size: calc(12px * var(--fscale));
+color: var(--text-muted);
+margin-top: 2px;
+}
+.close-btn {
+border: 1px solid var(--border);
+background: var(--surface-2);
+color: var(--text);
+width: 32px;
+height: 32px;
+border-radius: 10px;
+cursor: pointer;
+font-size: 16px;
+flex-shrink: 0;
+display: flex;
+align-items: center;
+justify-content: center;
+}
+.drawer-body {
+flex: 1 1 auto;
+overflow-y: auto;
+padding: 12px 14px 16px;
+display: flex;
+flex-direction: column;
+gap: 12px;
+}
+.short-fact-box {
+background: var(--accent-soft);
+border: 1px solid rgba(34, 211, 238, 0.3);
+border-radius: 12px;
+padding: 9px 12px;
+font-weight: 700;
+font-size: calc(13.5px * var(--fscale));
+color: var(--text);
+line-height: 1.4;
+}
+.facts-list {
+margin: 0;
+padding: 0;
+list-style: none;
+display: flex;
+flex-direction: column;
+gap: 7px;
+}
+.facts-list li {
+position: relative;
+padding-left: 16px;
+font-size: calc(13.5px * var(--fscale));
+line-height: 1.48;
+color: var(--text);
+}
+.facts-list li::before {
+content: '';
+position: absolute;
+left: 0;
+top: 8px;
+width: 6px;
+height: 6px;
+border-radius: 50%;
+background: var(--pin-accent, var(--accent));
+}
+.trap-box {
+background: linear-gradient(135deg, var(--rose-soft), var(--amber-soft));
+border: 1px solid rgba(244, 63, 94, 0.42);
+border-radius: 12px;
+padding: 10px 12px;
+}
+.trap-label {
+font-size: calc(11.5px * var(--fscale));
+font-weight: 800;
+color: var(--rose);
+margin-bottom: 3px;
+display: flex;
+align-items: center;
+gap: 5px;
+}
+.trap-text {
+font-size: calc(13px * var(--fscale));
+line-height: 1.45;
+color: var(--text);
+font-weight: 500;
+}
+/* Inline MCQ Runner */
+.mcq-section {
+border: 1px solid var(--border);
+background: var(--surface-2);
+border-radius: 14px;
+padding: 11px 12px;
+display: flex;
+flex-direction: column;
+gap: 10px;
+}
+.mcq-sec-head {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+}
+.mcq-sec-title {
+font-size: calc(13px * var(--fscale));
+font-weight: 700;
+color: var(--accent);
+}
+.mcq-card {
+background: var(--surface-solid);
+border: 1px solid var(--border);
+border-radius: 11px;
+padding: 10px 11px;
+display: flex;
+flex-direction: column;
+gap: 8px;
+}
+.mcq-meta {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 6px;
+font-size: calc(11px * var(--fscale));
+color: var(--text-muted);
+}
+.du-tag {
+background: var(--amber-soft);
+color: var(--amber);
+border: 1px solid rgba(245, 158, 11, 0.35);
+padding: 1px 7px;
+border-radius: 999px;
+font-weight: 700;
+font-size: 10.5px;
+}
+.mcq-q {
+font-size: calc(13.5px * var(--fscale));
+font-weight: 700;
+line-height: 1.42;
+}
+.mcq-opts {
+display: flex;
+flex-direction: column;
+gap: 6px;
+}
+.mcq-opt {
+border: 1px solid var(--border);
+background: var(--surface-2);
+color: var(--text);
+text-align: left;
+font: inherit;
+font-size: calc(13px * var(--fscale));
+padding: 7px 10px;
+border-radius: 9px;
+cursor: pointer;
+display: flex;
+align-items: flex-start;
+gap: 7px;
+transition: all 0.14s ease;
+}
+.mcq-opt:hover:not(:disabled) { border-color: var(--accent); }
+.mcq-opt:disabled { cursor: default; }
+.mcq-opt.correct {
+background: var(--emerald-soft);
+border-color: var(--emerald);
+color: var(--text);
+font-weight: 700;
+}
+.mcq-opt.wrong {
+background: var(--rose-soft);
+border-color: var(--rose);
+color: var(--text);
+}
+.mcq-exp {
+font-size: calc(12.2px * var(--fscale));
+line-height: 1.45;
+color: var(--text-muted);
+background: var(--surface-2);
+border-left: 3px solid var(--emerald);
+padding: 7px 9px;
+border-radius: 6px;
+}
+.master-btn {
+border: 1px solid var(--border);
+background: var(--surface-2);
+color: var(--text);
+font: inherit;
+font-size: calc(12.5px * var(--fscale));
+font-weight: 700;
+padding: 8px 12px;
+border-radius: 10px;
+cursor: pointer;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 6px;
+width: 100%;
+}
+.master-btn.is-mastered {
+background: var(--emerald-soft);
+border-color: var(--emerald);
+color: var(--emerald);
+}
+.drawer-footer {
+flex: 0 0 auto;
+padding: 9px 12px;
+border-top: 1px solid var(--border);
+background: var(--surface-solid);
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+}
+.step-btn {
+border: 1px solid var(--border);
+background: var(--surface-2);
+color: var(--text);
+font: inherit;
+font-size: calc(12.5px * var(--fscale));
+font-weight: 700;
+padding: 7px 12px;
+border-radius: 10px;
+cursor: pointer;
+display: inline-flex;
+align-items: center;
+gap: 5px;
+}
+.step-btn:active { background: var(--surface-3); }
+.step-count {
+font-size: calc(12px * var(--fscale));
+font-weight: 700;
+color: var(--text-muted);
+}
+/* Loading / Error Overlay */
+#loader {
+position: absolute;
+inset: 0;
+background: var(--bg);
+z-index: 100;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+gap: 12px;
+padding: 24px;
+text-align: center;
+}
+#loader.hidden { display: none; }
+.spinner {
+width: 38px;
+height: 38px;
+border: 3px solid var(--border);
+border-top-color: var(--accent);
+border-radius: 50%;
+animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* === Old-Android Performance & Drawer Scroll Fixes === */
+.map-stage, .pin-layer { contain: layout style; }
+.map-stage.dragging svg { shape-rendering: optimizeSpeed; }
+.map-pin { contain: layout style; }
+.pin-dot {
+  box-shadow: none !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  transition: none !important;
+}
+.map-pin.is-hy .pin-dot {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28) !important;
+}
+.map-pin.is-selected .pin-dot {
+  box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.45) !important;
+}
+.pin-badge {
+  background: var(--surface-solid) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
+}
+.topbar, .layer-bar, .map-controls, .zoom-pill, .status-pill {
+  background: var(--surface-solid) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28) !important;
+}
+.drawer {
+  max-height: 76%;
+  height: auto;
+  overflow: hidden;
+  touch-action: pan-y;
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.42);
+  transition: transform 0.18s ease-out;
+}
+.drawer-body {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.drawer-footer {
+  flex-shrink: 0;
+}
+@media (min-width: 900px) {
+  .drawer { max-height: none; height: 100%; }
+}
+
+
+/* === Decluttered Atlas Mode === */
+.pin-dot {
+  width: 7px !important;
+  height: 7px !important;
+  border-width: 1.5px !important;
+}
+.map-pin.is-hy .pin-dot {
+  width: 10px !important;
+  height: 10px !important;
+}
+.map-pin.is-selected .pin-dot {
+  width: 13px !important;
+  height: 13px !important;
+}
+.pin-badge {
+  padding: 2px 7px !important;
+  border-radius: 7px !important;
+  max-width: 148px !important;
+}
+.pb-name {
+  font-size: calc(10.5px * var(--fscale)) !important;
+}
+.pb-fact {
+  font-size: calc(9.5px * var(--fscale)) !important;
+}
+.map-stage.zoom-compact .map-pin:not(.is-selected) .pb-fact {
+  display: none !important;
+}
+.map-stage.zoom-compact .map-pin:not(.is-selected) .pin-badge {
+  max-width: 126px !important;
+}
+
+
+/* === 64-Zilla Vector Borders & Zoom Labels === */
+.geo-zilla {
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.28);
+  stroke-width: 0.65;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+[data-theme="light"] .geo-zilla {
+  stroke: rgba(71, 85, 105, 0.30);
+}
+.zilla-label {
+  fill: var(--text-muted);
+  font-size: 6px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+  opacity: 0;
+}
+.map-stage.show-zilla-labels .zilla-label {
+  opacity: 0.68;
+}
+.map-stage.show-zilla-labels .div-label {
+  opacity: 0.28;
+}
+
+
+/* === Boxless Atlas Labels (Dots + Pure Zilla/Place Names) === */
+.pin-badge {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  max-width: 132px !important;
+  pointer-events: auto;
+}
+.pin-badge.pos-tr { left: 8px !important; bottom: 2px !important; }
+.pin-badge.pos-br { left: 8px !important; top: 3px !important; }
+.pin-badge.pos-tl { right: 8px !important; bottom: 2px !important; }
+.pin-badge.pos-bl { right: 8px !important; top: 3px !important; }
+.pb-hy { display: none !important; }
+.pb-fact { display: none !important; }
+.pb-name {
+  font-size: calc(11px * var(--fscale)) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em;
+  color: #f1f5f9 !important;
+  text-shadow:
+    0 1px 2px #05070c,
+    0 -1px 2px #05070c,
+    1px 0 2px #05070c,
+    -1px 0 2px #05070c,
+    0 0 5px #05070c;
+}
+[data-theme="light"] .pb-name {
+  color: #0f172a !important;
+  text-shadow:
+    0 1px 2px #eef3f9,
+    0 -1px 2px #eef3f9,
+    1px 0 2px #eef3f9,
+    -1px 0 2px #eef3f9,
+    0 0 4px #ffffff;
+}
+.map-pin.is-selected .pin-badge {
+  background: var(--surface-solid) !important;
+  border: 1px solid var(--accent) !important;
+  border-radius: 7px !important;
+  padding: 2px 7px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+}
+.map-pin.is-selected .pb-name {
+  color: var(--accent) !important;
+  text-shadow: none !important;
+}
+.map-pin.quiz-hidden .pin-badge {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+}
+.map-stage.hide-svg-zillas .zilla-label {
+  opacity: 0 !important;
+}
+
+</style>
+</head>
+<body>
+<div id="appShell">
+<header class="topbar">
+<div class="switcher" role="tablist" aria-label="মানচিত্র নির্বাচন">
+<button class="sw-btn active" id="btnMapBd" data-map="bangladesh">🇧🇩 বাংলাদেশ</button>
+<button class="sw-btn" id="btnMapWorld" data-map="world">🌍 বিশ্ব</button>
+</div>
+<div class="top-actions">
+<button class="tbtn" id="btnSearch" title="পিন খুঁজুন">🔍 খুঁজুন</button>
+<button class="tbtn" id="btnQuiz" title="কুইজ মোড">👁️ কুইজ</button>
+<button class="tbtn icon-only" id="btnTheme" title="থিম পরিবর্তন">☀️</button>
+<button class="tbtn icon-only" id="btnFont" title="ফন্ট সাইজ">A+</button>
+<button class="tbtn icon-only" id="btnRotate" title="ভার্চুয়াল ল্যান্ডস্কেপ (90°/270°)">⟳</button>
+</div>
+</header>
+<nav class="layer-bar" id="layerBar" aria-label="লেয়ার ফিল্টার"></nav>
+<main class="workspace">
+<section class="map-stage" id="mapStage">
+<div id="svgTransform">
+<svg id="mapSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+<div id="pinLayer"></div>
+<div class="quiz-banner" id="quizBanner">👁️ কুইজ মোড চালু — পিনে ট্যাপ করে উত্তর দেখুন</div>
+<div class="zoom-pill" id="zoomPill">
+<span id="pinCountText">0 পিন</span>
+<span>•</span>
+<span id="zoomText">1.0x</span>
+</div>
+<div class="map-controls">
+<div class="ctrl-group">
+<button class="cbtn" id="btnZoomIn" aria-label="জুম ইন">+</button>
+<button class="cbtn" id="btnZoomOut" aria-label="জুম আউট">−</button>
+<button class="cbtn" id="btnReset" aria-label="রিসেট">⟲</button>
+</div>
+<button class="density-btn" id="btnDensity" title="লেবেল মোড">🏷️ অটো</button>
+</div>
+</section>
+<aside class="drawer" id="drawer" aria-label="পিন বিবরণ">
+<div class="drawer-handle"></div>
+<div class="drawer-header">
+<div>
+<div class="dh-badges" id="drawerBadges"></div>
+<h2 class="dh-title" id="drawerTitle"></h2>
+<div class="dh-sub" id="drawerSub"></div>
+</div>
+<button class="close-btn" id="btnCloseDrawer" aria-label="বন্ধ করুন">✕</button>
+</div>
+<div class="drawer-body" id="drawerBody"></div>
+<div class="drawer-footer">
+<button class="step-btn" id="btnPrevPin">← আগের পিন</button>
+<span class="step-count" id="stepCount">0 / 0</span>
+<button class="step-btn" id="btnNextPin">পরের পিন →</button>
+</div>
+</aside>
+</main>
+<div class="search-backdrop" id="searchBackdrop">
+<div class="search-modal">
+<div class="search-head">
+<span>🔍</span>
+<input id="searchInput" class="search-input" type="search" placeholder="জায়গা, নদী, প্রণালী বা তথ্য খুঁজুন..." autocomplete="off" />
+<button class="close-btn" id="btnCloseSearch" aria-label="খোঁজা বন্ধ">✕</button>
+</div>
+<div class="search-results" id="searchResults"></div>
+</div>
+</div>
+<div id="loader">
+<div class="spinner"></div>
+<div id="loaderMsg" style="font-weight:700;">Zubair's GK মানচিত্র লোড হচ্ছে...</div>
+<button class="tbtn" id="btnRetry" style="display:none;">আবার চেষ্টা করুন</button>
+</div>
+</div>
+<script>
+(function () {
+'use strict';
+const STORAGE_KEY = 'zubairs_gk_maps_v1';
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+const OPT_LABELS = ['ক', 'খ', 'গ', 'ঘ', 'ঙ'];
+const BD_DIV_BN = {
+dhaka: 'ঢাকা',
+chattogram: 'চট্টগ্রাম',
+chittagong: 'চট্টগ্রাম',
+rajshahi: 'রাজশাহী',
+khulna: 'খুলনা',
+barishal: 'বরিশাল',
+barisal: 'বরিশাল',
+sylhet: 'সিলেট',
+rangpur: 'রংপুর',
+mymensingh: 'ময়মনসিংহ'
+};
+const MAP_SPECS = {
+bangladesh: {
+w: 800,
+h: 1000,
+pad: 38,
+minLng: 87.8,
+maxLng: 92.9,
+minLat: 20.4,
+maxLat: 26.8,
+cosLat: Math.cos(23.6 * Math.PI / 180)
+},
+world: {
+w: 1600,
+h: 840,
+pad: 24,
+minLng: -180,
+maxLng: 180,
+minLat: -60,
+maxLat: 82
+}
+};
+const FALLBACK_COLORS = ['#22d3ee', '#10b981', '#f59e0b', '#f43f5e', '#a78bfa', '#38bdf8'];
+const state = {
+data: null,
+map: 'bangladesh',
+layer: 'districts',
+hyOnly: false,
+quizMode: false,
+quizRevealed: new Set(),
+density: 'auto', // 'auto' | 'all' | 'dots'
+selectedPinId: null,
+theme: 'dark',
+fontStep: 0,
+rotation: 0, // 0 | 90 | 270
+mastered: {}, // { [pinId]: true }
+mcqAnswers: {}, // { [mcqId]: { chosen, correct } }
+// Viewport transform
+cw: 0,
+ch: 0,
+fitScale: 1,
+zoom: 1,
+tx: 0,
+ty: 0,
+animId: 0,
+rafId: 0,
+// Cached normalized per-map structures
+cache: {
+bangladesh: null,
+world: null
+},
+pinEls: new Map()
+};
+// DOM refs
+const $ = (id) => document.getElementById(id);
+const els = {
+btnMapBd: $('btnMapBd'),
+btnMapWorld: $('btnMapWorld'),
+btnSearch: $('btnSearch'),
+btnQuiz: $('btnQuiz'),
+btnTheme: $('btnTheme'),
+btnFont: $('btnFont'),
+btnRotate: $('btnRotate'),
+layerBar: $('layerBar'),
+mapStage: $('mapStage'),
+svgTransform: $('svgTransform'),
+mapSvg: $('mapSvg'),
+pinLayer: $('pinLayer'),
+quizBanner: $('quizBanner'),
+pinCountText: $('pinCountText'),
+zoomText: $('zoomText'),
+btnZoomIn: $('btnZoomIn'),
+btnZoomOut: $('btnZoomOut'),
+btnReset: $('btnReset'),
+btnDensity: $('btnDensity'),
+drawer: $('drawer'),
+drawerBadges: $('drawerBadges'),
+drawerTitle: $('drawerTitle'),
+drawerSub: $('drawerSub'),
+drawerBody: $('drawerBody'),
+btnCloseDrawer: $('btnCloseDrawer'),
+btnPrevPin: $('btnPrevPin'),
+btnNextPin: $('btnNextPin'),
+stepCount: $('stepCount'),
+searchBackdrop: $('searchBackdrop'),
+searchInput: $('searchInput'),
+searchResults: $('searchResults'),
+btnCloseSearch: $('btnCloseSearch'),
+loader: $('loader'),
+loaderMsg: $('loaderMsg'),
+btnRetry: $('btnRetry')
+};
+function toBnNum(val) {
+return String(val).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
+}
+function escapeHtml(str) {
+return String(str == null ? '' : str)
+.replace(/&/g, '&amp;')
+.replace(/</g, '&lt;')
+.replace(/>/g, '&gt;')
+.replace(/"/g, '&quot;');
+}
+function loadPrefs() {
+try {
+const raw = localStorage.getItem(STORAGE_KEY);
+if (!raw) return;
+const saved = JSON.parse(raw);
+if (saved && typeof saved === 'object') {
+if (saved.theme === 'light' || saved.theme === 'dark') state.theme = saved.theme;
+if (typeof saved.fontStep === 'number') state.fontStep = saved.fontStep % 3;
+if (saved.mastered && typeof saved.mastered === 'object') state.mastered = saved.mastered;
+if (saved.mcqAnswers && typeof saved.mcqAnswers === 'object') state.mcqAnswers = saved.mcqAnswers;
+if (saved.density === 'auto' || saved.density === 'all' || saved.density === 'dots') state.density = saved.density;
+}
+} catch (_) {}
+}
+function savePrefs() {
+try {
+localStorage.setItem(STORAGE_KEY, JSON.stringify({
+theme: state.theme,
+fontStep: state.fontStep,
+density: state.density,
+mastered: state.mastered,
+mcqAnswers: state.mcqAnswers
+}));
+} catch (_) {}
+}
+function applyTheme() {
+document.documentElement.setAttribute('data-theme', state.theme);
+els.btnTheme.textContent = state.theme === 'dark' ? '☀️' : '🌙';
+const metaTheme = document.querySelector('meta[name="theme-color"]');
+if (metaTheme) metaTheme.setAttribute('content', state.theme === 'dark' ? '#05070c' : '#eef3f9');
+}
+function applyFontScale() {
+const scales = [1, 1.12, 1.24];
+document.documentElement.style.setProperty('--fscale', String(scales[state.fontStep] || 1));
+els.btnFont.textContent = state.fontStep === 0 ? 'A+' : state.fontStep === 1 ? 'A++' : 'A';
+}
+function applyRotation() {
+document.body.classList.remove('rot-90', 'rot-270');
+if (state.rotation === 90) document.body.classList.add('rot-90');
+else if (state.rotation === 270) document.body.classList.add('rot-270');
+els.btnRotate.classList.toggle('active', state.rotation !== 0);
+els.btnRotate.textContent = state.rotation === 0 ? '⟳' : state.rotation + '°';
+requestAnimationFrame(() => {
+measureStage();
+resetView(false);
+});
+}
+// Projections
+function millerY(latDeg) {
+const rad = Math.max(-85, Math.min(85, latDeg)) * Math.PI / 180;
+return 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * rad));
+}
+const WORLD_MY_MAX = millerY(MAP_SPECS.world.maxLat);
+const WORLD_MY_MIN = millerY(MAP_SPECS.world.minLat);
+function projectPoint(mapKey, lng, lat) {
+const spec = MAP_SPECS[mapKey];
+if (mapKey === 'bangladesh') {
+const usableW = spec.w - spec.pad * 2;
+const usableH = spec.h - spec.pad * 2;
+const dataW = (spec.maxLng - spec.minLng) * spec.cosLat;
+const dataH = spec.maxLat - spec.minLat;
+const scale = Math.min(usableW / dataW, usableH / dataH);
+const offX = (spec.w - dataW * scale) / 2;
+const offY = (spec.h - dataH * scale) / 2;
+return [
+offX + (lng - spec.minLng) * spec.cosLat * scale,
+offY + (spec.maxLat - lat) * scale
+];
+}
+const usableW = spec.w - spec.pad * 2;
+const usableH = spec.h - spec.pad * 2;
+const x = spec.pad + ((lng - spec.minLng) / (spec.maxLng - spec.minLng)) * usableW;
+const my = millerY(lat);
+const y = spec.pad + ((WORLD_MY_MAX - my) / (WORLD_MY_MAX - WORLD_MY_MIN)) * usableH;
+return [x, y];
+}
+function normalizeDataset(raw) {
+const mcqMap = {};
+if (Array.isArray(raw.mcqs)) {
+raw.mcqs.forEach((m) => { if (m && m.id) mcqMap[m.id] = m; });
+} else if (raw.mcqs && typeof raw.mcqs === 'object') {
+Object.keys(raw.mcqs).forEach((k) => { mcqMap[k] = raw.mcqs[k]; });
+}
+['bangladesh', 'world'].forEach((mk) => {
+const sec = raw[mk] || {};
+const layers = (sec.layers || []).map((l, idx) => ({
+id: String(l.id || 'layer_' + idx),
+name: l.name || l.label || l.title || ('লেয়ার ' + (idx + 1)),
+icon: l.icon || l.emoji || '',
+color: l.color || FALLBACK_COLORS[idx % FALLBACK_COLORS.length]
+}));
+const layerById = {};
+layers.forEach((l) => { layerById[l.id] = l; });
+const pins = (sec.pins || []).map((p, idx) => {
+const lng = Number(p.lng != null ? p.lng : p.lon);
+const lat = Number(p.lat);
+const [mx, my] = projectPoint(mk, lng, lat);
+const layerId = String(p.layer || p.layerId || p.category || (layers[0] ? layers[0].id : 'default'));
+const layerObj = layerById[layerId] || { id: layerId, name: layerId, icon: '', color: '#22d3ee' };
+const rawFacts = Array.isArray(p.facts) ? p.facts : (p.facts ? [String(p.facts)] : []);
+const rawMcqs = p.mids || p.mcqs || p.mcqIds || p.mcq_ids || [];
+const resolvedMcqs = rawMcqs
+.map((item) => (typeof item === 'string' ? mcqMap[item] : item))
+.filter(Boolean);
+return {
+id: String(p.id || (mk + '_' + idx)),
+map: mk,
+name: p.name || p.title || 'অজানা স্থান',
+nameEn: p.nameEn || p.name_en || '',
+layer: layerId,
+layerName: layerObj.name,
+layerIcon: layerObj.icon,
+color: layerObj.color,
+lat,
+lng,
+mx,
+my,
+hy: Boolean(p.hy),
+shortFact: p.shortFact || p.short_fact || p.subtitle || '',
+facts: rawFacts,
+trap: p.trap || p.duTrap || p.du_trap || '',
+mcqs: resolvedMcqs
+};
+}).filter((p) => Number.isFinite(p.mx) && Number.isFinite(p.my));
+state.cache[mk] = {
+geo: (raw.geo && raw.geo[mk]) || { type: 'FeatureCollection', features: [] },
+zillas: mk === 'bangladesh' ? ((raw.geo && raw.geo.bangladesh_zillas) || null) : null,
+layers,
+layerById,
+pins
+};
+});
+}
+// SVG Geometry Builder
+function ringToPath(mapKey, ring) {
+if (!ring || ring.length < 2) return '';
+let d = '';
+for (let i = 0; i < ring.length; i++) {
+const pt = ring[i];
+if (!pt || pt.length < 2) continue;
+const [x, y] = projectPoint(mapKey, pt[0], pt[1]);
+d += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+}
+return d + 'Z';
+}
+function lineToPath(mapKey, coords) {
+if (!coords || coords.length < 2) return '';
+let d = '';
+for (let i = 0; i < coords.length; i++) {
+const pt = coords[i];
+if (!pt || pt.length < 2) continue;
+const [x, y] = projectPoint(mapKey, pt[0], pt[1]);
+d += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+}
+return d;
+}
+function computeRingCentroid(mapKey, ring) {
+let sx = 0, sy = 0, area = 0;
+const pts = ring.map((c) => projectPoint(mapKey, c[0], c[1]));
+for (let i = 0; i < pts.length - 1; i++) {
+const [x0, y0] = pts[i];
+const [x1, y1] = pts[i + 1];
+const a = x0 * y1 - x1 * y0;
+area += a;
+sx += (x0 + x1) * a;
+sy += (y0 + y1) * a;
+}
+if (Math.abs(area) < 1e-4) {
+let ax = 0, ay = 0;
+pts.forEach(([x, y]) => { ax += x; ay += y; });
+return [ax / Math.max(1, pts.length), ay / Math.max(1, pts.length), 0];
+}
+area *= 0.5;
+return [sx / (6 * area), sy / (6 * area), Math.abs(area)];
+}
+function resolveDivisionBn(props) {
+if (!props) return '';
+if (props.name_bn) return props.name_bn;
+if (props.bn) return props.bn;
+const raw = props.NAME_1 || props.ADM1_EN || props.name || props.NAME || props.division || '';
+const clean = String(raw).toLowerCase().replace(/\s*division\s*/g, '').trim();
+return BD_DIV_BN[clean] || '';
+}
+function renderBaseSvg(mapKey) {
+const spec = MAP_SPECS[mapKey];
+const pack = state.cache[mapKey];
+const svg = els.mapSvg;
+svg.setAttribute('width', spec.w);
+svg.setAttribute('height', spec.h);
+svg.setAttribute('viewBox', `0 0 ${spec.w} ${spec.h}`);
+const parts = [];
+// Graticule + special latitude lines
+parts.push('<g class="grat-layer">');
+if (mapKey === 'bangladesh') {
+for (let lng = 88; lng <= 93; lng += 1) {
+const [x1, y1] = projectPoint(mapKey, lng, spec.minLat);
+const [x2, y2] = projectPoint(mapKey, lng, spec.maxLat);
+parts.push(`<line class="grat-line" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`);
+}
+for (let lat = 21; lat <= 26; lat += 1) {
+const [x1, y1] = projectPoint(mapKey, spec.minLng, lat);
+const [x2, y2] = projectPoint(mapKey, spec.maxLng, lat);
+parts.push(`<line class="grat-line" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`);
+}
+// Tropic of Cancer 23.5°N
+const [tx1, ty1] = projectPoint(mapKey, spec.minLng, 23.5);
+const [tx2, ty2] = projectPoint(mapKey, spec.maxLng, 23.5);
+parts.push(`<line class="tropic-line" x1="${tx1.toFixed(1)}" y1="${ty1.toFixed(1)}" x2="${tx2.toFixed(1)}" y2="${ty2.toFixed(1)}"/>`);
+parts.push(`<text class="tropic-text" x="${(tx1 + 8).toFixed(1)}" y="${(ty1 - 6).toFixed(1)}">কর্কটক্রান্তি (২৩.৫° উ.)</text>`);
+} else {
+for (let lng = -150; lng <= 150; lng += 30) {
+const [x1, y1] = projectPoint(mapKey, lng, spec.minLat);
+const [x2, y2] = projectPoint(mapKey, lng, spec.maxLat);
+parts.push(`<line class="grat-line" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`);
+}
+for (let lat = -30; lat <= 60; lat += 30) {
+const [x1, y1] = projectPoint(mapKey, spec.minLng, lat);
+const [x2, y2] = projectPoint(mapKey, spec.maxLng, lat);
+parts.push(`<line class="grat-line" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`);
+}
+[
+{ lat: 23.5, label: 'কর্কটক্রান্তি (২৩.৫° উ.)' },
+{ lat: 0, label: 'নিরক্ষরেখা (০°)' },
+{ lat: -23.5, label: 'মকরক্রান্তি (২৩.৫° দ.)' }
+].forEach((tl) => {
+const [x1, y1] = projectPoint(mapKey, -180, tl.lat);
+const [x2, y2] = projectPoint(mapKey, 180, tl.lat);
+parts.push(`<line class="tropic-line" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`);
+parts.push(`<text class="tropic-text" x="${(x1 + 10).toFixed(1)}" y="${(y1 - 5).toFixed(1)}">${tl.label}</text>`);
+});
+}
+parts.push('</g>');
+// GeoJSON Features
+const landParts = ['<g class="land-layer">'];
+const labelParts = ['<g class="label-layer">'];
+const features = (pack.geo && pack.geo.features) || [];
+features.forEach((feat) => {
+if (!feat || !feat.geometry) return;
+const g = feat.geometry;
+let d = '';
+let bestCentroid = null;
+if (g.type === 'Polygon') {
+(g.coordinates || []).forEach((ring, ri) => {
+d += ringToPath(mapKey, ring);
+if (ri === 0) bestCentroid = computeRingCentroid(mapKey, ring);
+});
+if (d) landParts.push(`<path class="geo-land" d="${d}"/>`);
+} else if (g.type === 'MultiPolygon') {
+(g.coordinates || []).forEach((poly) => {
+(poly || []).forEach((ring, ri) => {
+d += ringToPath(mapKey, ring);
+if (ri === 0) {
+const c = computeRingCentroid(mapKey, ring);
+if (!bestCentroid || c[2] > bestCentroid[2]) bestCentroid = c;
+}
+});
+});
+if (d) landParts.push(`<path class="geo-land" d="${d}"/>`);
+} else if (g.type === 'LineString') {
+d = lineToPath(mapKey, g.coordinates);
+if (d) landParts.push(`<path class="geo-line" d="${d}"/>`);
+} else if (g.type === 'MultiLineString') {
+(g.coordinates || []).forEach((line) => { d += lineToPath(mapKey, line); });
+if (d) landParts.push(`<path class="geo-line" d="${d}"/>`);
+}
+if (mapKey === 'bangladesh' && bestCentroid) {
+const divBn = resolveDivisionBn(feat.properties);
+if (divBn) {
+labelParts.push(
+`<text class="div-label" x="${bestCentroid[0].toFixed(1)}" y="${bestCentroid[1].toFixed(1)}">${escapeHtml(divBn)}</text>`
+);
+}
+}
+});
+landParts.push('</g>');
+labelParts.push('</g>');
+const zillaParts = [];
+if (mapKey === 'bangladesh' && pack.zillas && pack.zillas.features) {
+  zillaParts.push('<g class="zilla-layer">');
+  pack.zillas.features.forEach((zf) => {
+    const g = zf && zf.geometry;
+    if (!g) return;
+    let d = '';
+    let bestC = null;
+    if (g.type === 'Polygon') {
+      (g.coordinates || []).forEach((ring, ri) => {
+        d += ringToPath(mapKey, ring);
+        if (ri === 0) bestC = computeRingCentroid(mapKey, ring);
+      });
+    } else if (g.type === 'MultiPolygon') {
+      (g.coordinates || []).forEach((poly) => {
+        (poly || []).forEach((ring, ri) => {
+          d += ringToPath(mapKey, ring);
+          if (ri === 0) {
+            const c = computeRingCentroid(mapKey, ring);
+            if (!bestC || c[2] > bestC[2]) bestC = c;
+          }
+        });
+      });
+    }
+    if (d) zillaParts.push(`<path class="geo-zilla" d="${d}"/>`);
+    const zbn = zf.properties && zf.properties.name_bn;
+    if (zbn && bestC) {
+      labelParts.push(`<text class="zilla-label" x="${bestC[0].toFixed(1)}" y="${bestC[1].toFixed(1)}">${escapeHtml(zbn)}</text>`);
+    }
+  });
+  zillaParts.push('</g>');
+}
+svg.innerHTML = parts.join('') + landParts.join('') + zillaParts.join('') + labelParts.join('');
+}
+// Layer Bar & Filtering
+function getFilteredPins() {
+const pack = state.cache[state.map];
+if (!pack) return [];
+return pack.pins.filter((p) => {
+if (state.layer !== 'all' && p.layer !== state.layer) return false;
+if (state.hyOnly && !p.hy) return false;
+return true;
+});
+}
+function renderLayerBar() {
+const pack = state.cache[state.map];
+if (!pack) return;
+const total = pack.pins.length;
+const masteredCount = pack.pins.filter((p) => state.mastered[p.id]).length;
+const html = [];
+html.push(
+`<button class="lpill ${state.layer === 'all' ? 'active' : ''}" data-layer="all" style="--pill-color:var(--accent)">সব (${toBnNum(total)})</button>`
+);
+pack.layers.forEach((l) => {
+const cnt = pack.pins.filter((p) => p.layer === l.id).length;
+html.push(
+`<button class="lpill ${state.layer === l.id ? 'active' : ''}" data-layer="${escapeHtml(l.id)}" style="--pill-color:${escapeHtml(l.color)}">` +
+`<span class="dot" style="background:${escapeHtml(l.color)}"></span>` +
+`${l.icon ? escapeHtml(l.icon) + ' ' : ''}${escapeHtml(l.name)} (${toBnNum(cnt)})</button>`
+);
+});
+html.push(
+`<button class="lpill hy-pill ${state.hyOnly ? 'active' : ''}" id="btnHyFilter">⭐ শুধু HY</button>`
+);
+html.push(
+`<span class="mastered-chip" id="masteredChip">✅ ${toBnNum(masteredCount)}/${toBnNum(total)}</span>`
+);
+els.layerBar.innerHTML = html.join('');
+}
+function updateMasteredChip() {
+const chip = $('masteredChip');
+const pack = state.cache[state.map];
+if (!chip || !pack) return;
+const masteredCount = pack.pins.filter((p) => state.mastered[p.id]).length;
+chip.textContent = `✅ ${toBnNum(masteredCount)}/${toBnNum(pack.pins.length)}`;
+}
+// Pin DOM Creation & Greedy Screen-Space Collision Culling
+function rebuildPinNodes() {
+const pins = getFilteredPins();
+els.pinLayer.innerHTML = '';
+state.pinEls.clear();
+const frag = document.createDocumentFragment();
+pins.forEach((p) => {
+const node = document.createElement('div');
+node.className = 'map-pin' + (p.hy ? ' is-hy' : '') + (state.mastered[p.id] ? ' is-mastered' : '');
+node.style.setProperty('--pin-color', p.color);
+node.dataset.id = p.id;
+const hit = document.createElement('div');
+hit.className = 'pin-hit';
+const dot = document.createElement('div');
+dot.className = 'pin-dot';
+hit.appendChild(dot);
+const badge = document.createElement('div');
+badge.className = 'pin-badge pos-tr';
+badge.innerHTML =
+`<div class="pb-name">${p.hy ? '<span class="pb-hy">★</span>' : ''}<span>${escapeHtml(p.name)}</span></div>` +
+(p.shortFact ? `<div class="pb-fact">${escapeHtml(p.shortFact)}</div>` : '');
+node.appendChild(hit);
+node.appendChild(badge);
+node.addEventListener('click', (e) => {
+e.stopPropagation();
+selectPin(p.id, false);
+});
+frag.appendChild(node);
+state.pinEls.set(p.id, { pin: p, node, badge });
+});
+els.pinLayer.appendChild(frag);
+els.pinCountText.textContent = `${toBnNum(pins.length)} পিন`;
+scheduleRender();
+}
+function updateDensityBtn() {
+const labels = {
+auto: '🏷️ অটো',
+all: '🏷️ সব লেবেল',
+dots: '🏷️ কমপ্যাক্ট'
+};
+els.btnDensity.textContent = labels[state.density] || '🏷️ অটো';
+els.btnDensity.classList.toggle('mode-all', state.density === 'all');
+}
+function scheduleRender() {
+if (state.rafId) return;
+state.rafId = requestAnimationFrame(renderFrame);
+}
+function renderFrame(fastOnly) {
+state.rafId = 0;
+const effScale = state.fitScale * state.zoom;
+els.svgTransform.style.transform = `translate3d(${state.tx.toFixed(1)}px, ${state.ty.toFixed(1)}px, 0) scale(${effScale.toFixed(4)})`;
+const zoomLabel = `${state.zoom.toFixed(1)}x`;
+if (state._lastZoomLabel !== zoomLabel) {
+  state._lastZoomLabel = zoomLabel;
+  els.zoomText.textContent = zoomLabel;
+}
+const cw = state.cw || els.mapStage.clientWidth;
+const ch = state.ch || els.mapStage.clientHeight;
+const fscale = [1, 1.12, 1.24][state.fontStep] || 1;
+const isFast = Boolean(fastOnly || state.isInteracting);
+const entries = [];
+state.pinEls.forEach((entry) => {
+const sx = state.tx + entry.pin.mx * effScale;
+const sy = state.ty + entry.pin.my * effScale;
+const inView = sx >= -140 && sx <= cw + 140 && sy >= -70 && sy <= ch + 70;
+entry.sx = sx;
+entry.sy = sy;
+entry.inView = inView;
+if (!inView) {
+  if (entry._vis !== false) { entry.node.style.display = 'none'; entry._vis = false; }
+  return;
+}
+if (entry._vis !== true) { entry.node.style.display = ''; entry._vis = true; }
+entry.node.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
+if (!isFast) {
+  const isSelected = entry.pin.id === state.selectedPinId;
+  if (entry._sel !== isSelected) { entry.node.classList.toggle('is-selected', isSelected); entry._sel = isSelected; }
+  const isM = Boolean(state.mastered[entry.pin.id]);
+  if (entry._mas !== isM) { entry.node.classList.toggle('is-mastered', isM); entry._mas = isM; }
+  const quizHidden = state.quizMode && !state.quizRevealed.has(entry.pin.id);
+  if (entry._qh !== quizHidden) { entry.node.classList.toggle('quiz-hidden', quizHidden); entry._qh = quizHidden; }
+  entries.push(entry);
+}
+});
+if (isFast) return;
+// Sort priority: Selected > High-Yield > Normal
+entries.sort((a, b) => {
+const aSel = a.pin.id === state.selectedPinId ? 2 : 0;
+const bSel = b.pin.id === state.selectedPinId ? 2 : 0;
+if (aSel !== bSel) return bSel - aSel;
+const aHy = a.pin.hy ? 1 : 0;
+const bHy = b.pin.hy ? 1 : 0;
+if (aHy !== bHy) return bHy - aHy;
+return a.sy - b.sy;
+});
+const isCompactZoom = state.zoom < 1.85;
+els.mapStage.classList.toggle('zoom-compact', isCompactZoom);
+els.mapStage.classList.toggle('show-zilla-labels', state.map === 'bangladesh' && state.layer !== 'districts' && state.zoom >= 1.6);
+els.mapStage.classList.toggle('hide-svg-zillas', state.layer === 'districts');
+const placedBoxes = [
+  [0, ch - 190, 96, ch],
+  [cw - 140, ch - 48, cw, ch]
+];
+const pad = state.zoom >= 2.6 ? 2 : (state.zoom >= 1.6 ? 5 : 8);
+const maxBadges = state.density === 'all' ? 999 : (state.zoom >= 2.4 ? 64 : (state.zoom >= 1.5 ? 36 : 22));
+let shownBadges = 0;
+entries.forEach((entry) => {
+const p = entry.pin;
+const isSelected = p.id === state.selectedPinId;
+const quizHidden = state.quizMode && !state.quizRevealed.has(p.id);
+let wantBadge = false;
+if (isSelected) {
+wantBadge = true;
+} else if (state.density === 'all') {
+wantBadge = true;
+} else if (state.density === 'dots') {
+wantBadge = false;
+} else {
+wantBadge = (shownBadges < maxBadges) && (p.hy || state.zoom >= 1.45);
+}
+if (!wantBadge) {
+entry.badge.style.display = 'none';
+entry.node.classList.remove('has-badge');
+return;
+}
+const estW = quizHidden ? 18 : Math.min(118, Math.max(40, p.name.length * 6.2 * fscale + 8));
+const estH = quizHidden ? 16 : 15 * fscale;
+if (state.density === 'all' || isSelected) {
+entry.badge.style.display = '';
+entry.badge.className = 'pin-badge pos-tr';
+entry.node.classList.add('has-badge');
+placedBoxes.push([entry.sx + 9, entry.sy - 6 - estH, entry.sx + 9 + estW, entry.sy - 6]);
+shownBadges++;
+return;
+}
+const candidates = [
+{ cls: 'pos-tr', x1: entry.sx + 9, y1: entry.sy - 6 - estH, x2: entry.sx + 9 + estW, y2: entry.sy - 6 },
+{ cls: 'pos-br', x1: entry.sx + 9, y1: entry.sy + 6, x2: entry.sx + 9 + estW, y2: entry.sy + 6 + estH },
+{ cls: 'pos-tl', x1: entry.sx - 9 - estW, y1: entry.sy - 6 - estH, x2: entry.sx - 9, y2: entry.sy - 6 },
+{ cls: 'pos-bl', x1: entry.sx - 9 - estW, y1: entry.sy + 6, x2: entry.sx - 9, y2: entry.sy + 6 + estH }
+];
+let chosen = null;
+for (let i = 0; i < candidates.length; i++) {
+const c = candidates[i];
+if (c.x1 < 6 || c.x2 > cw - 6 || c.y1 < 6 || c.y2 > ch - 6) continue;
+let hit = false;
+for (let j = 0; j < placedBoxes.length; j++) {
+const b = placedBoxes[j];
+if (c.x1 - pad < b[2] && c.x2 + pad > b[0] && c.y1 - pad < b[3] && c.y2 + pad > b[1]) {
+hit = true;
+break;
+}
+}
+if (!hit) {
+chosen = c;
+break;
+}
+}
+if (chosen) {
+entry.badge.style.display = '';
+entry.badge.className = 'pin-badge ' + chosen.cls;
+entry.node.classList.add('has-badge');
+placedBoxes.push([chosen.x1, chosen.y1, chosen.x2, chosen.y2]);
+shownBadges++;
+} else {
+entry.badge.style.display = 'none';
+entry.node.classList.remove('has-badge');
+}
+});
+}
+// Viewport Measurement, Zoom, Pan, FlyTo
+function measureStage() {
+state.cw = els.mapStage.clientWidth || window.innerWidth;
+state.ch = els.mapStage.clientHeight || window.innerHeight;
+const spec = MAP_SPECS[state.map];
+state.fitScale = Math.min(state.cw / spec.w, state.ch / spec.h) * 0.94;
+}
+function resetView(animate) {
+measureStage();
+const spec = MAP_SPECS[state.map];
+const targetZoom = 1;
+const eff = state.fitScale * targetZoom;
+const targetTx = (state.cw - spec.w * eff) / 2;
+const targetTy = (state.ch - spec.h * eff) / 2;
+if (animate) animateTransform(targetZoom, targetTx, targetTy, 180);
+else {
+cancelAnimationFrame(state.animId);
+state.zoom = targetZoom;
+state.tx = targetTx;
+state.ty = targetTy;
+scheduleRender();
+}
+}
+function animateTransform(toZoom, toTx, toTy, durationMs) {
+cancelAnimationFrame(state.animId);
+const fromZoom = state.zoom;
+const fromTx = state.tx;
+const fromTy = state.ty;
+const start = performance.now();
+function tick(now) {
+const t = Math.min(1, (now - start) / durationMs);
+const ease = 1 - Math.pow(1 - t, 3);
+state.zoom = fromZoom + (toZoom - fromZoom) * ease;
+state.tx = fromTx + (toTx - fromTx) * ease;
+state.ty = fromTy + (toTy - fromTy) * ease;
+renderFrame(t < 1);
+if (t < 1) state.animId = requestAnimationFrame(tick);
+}
+state.animId = requestAnimationFrame(tick);
+}
+function zoomAt(factor, fx, fy) {
+cancelAnimationFrame(state.animId);
+const nextZoom = Math.max(0.85, Math.min(10, state.zoom * factor));
+const ratio = nextZoom / state.zoom;
+state.tx = fx - (fx - state.tx) * ratio;
+state.ty = fy - (fy - state.ty) * ratio;
+state.zoom = nextZoom;
+scheduleRender();
+}
+function flyToPin(pin, minZoom) {
+measureStage();
+const targetZoom = Math.max(state.zoom, minZoom || 2.6);
+const eff = state.fitScale * targetZoom;
+const isMobile = state.cw < 900;
+// Center slightly higher on mobile so bottom sheet doesn't cover the pin
+const focusX = state.cw * 0.5;
+const focusY = isMobile ? state.ch * 0.30 : state.ch * 0.48;
+const targetTx = focusX - pin.mx * eff;
+const targetTy = focusY - pin.my * eff;
+animateTransform(targetZoom, targetTx, targetTy, 200);
+}
+// Pointer & Wheel Pan/Zoom (rotation-aware for 90°/270°)
+function clientToLocal(clientX, clientY, cachedRect) {
+const rect = cachedRect || els.mapStage.getBoundingClientRect();
+if (state.rotation === 0) {
+return { x: clientX - rect.left, y: clientY - rect.top };
+}
+if (state.rotation === 90) {
+return { x: clientY - rect.top, y: rect.right - clientX };
+}
+// 270
+return { x: rect.bottom - clientY, y: clientX - rect.left };
+}
+function setupPanZoom() {
+const pointers = new Map();
+let lastPan = null;
+let lastPinchDist = 0;
+let movedDist = 0;
+let activeRect = null;
+els.mapStage.addEventListener('pointerdown', (e) => {
+if (e.target.closest('.map-controls') || e.target.closest('.map-pin')) return;
+cancelAnimationFrame(state.animId);
+els.mapStage.setPointerCapture(e.pointerId);
+activeRect = els.mapStage.getBoundingClientRect();
+state.isInteracting = true;
+const pt = clientToLocal(e.clientX, e.clientY, activeRect);
+pointers.set(e.pointerId, pt);
+if (pointers.size === 1) {
+lastPan = pt;
+movedDist = 0;
+els.mapStage.classList.add('dragging');
+} else if (pointers.size === 2) {
+const arr = Array.from(pointers.values());
+lastPinchDist = Math.hypot(arr[1].x - arr[0].x, arr[1].y - arr[0].y);
+}
+});
+els.mapStage.addEventListener('pointermove', (e) => {
+if (!pointers.has(e.pointerId)) return;
+const pt = clientToLocal(e.clientX, e.clientY, activeRect);
+pointers.set(e.pointerId, pt);
+if (pointers.size === 1 && lastPan) {
+const dx = pt.x - lastPan.x;
+const dy = pt.y - lastPan.y;
+movedDist += Math.hypot(dx, dy);
+state.tx += dx;
+state.ty += dy;
+lastPan = pt;
+scheduleRender();
+} else if (pointers.size === 2) {
+const arr = Array.from(pointers.values());
+const dist = Math.hypot(arr[1].x - arr[0].x, arr[1].y - arr[0].y);
+const midX = (arr[0].x + arr[1].x) / 2;
+const midY = (arr[0].y + arr[1].y) / 2;
+if (lastPinchDist > 5 && dist > 5) {
+zoomAt(dist / lastPinchDist, midX, midY);
+}
+lastPinchDist = dist;
+}
+});
+function endPointer(e) {
+pointers.delete(e.pointerId);
+if (pointers.size === 0) {
+lastPan = null;
+lastPinchDist = 0;
+activeRect = null;
+state.isInteracting = false;
+els.mapStage.classList.remove('dragging');
+scheduleRender();
+} else if (pointers.size === 1) {
+lastPan = Array.from(pointers.values())[0];
+lastPinchDist = 0;
+}
+}
+els.mapStage.addEventListener('pointerup', endPointer);
+els.mapStage.addEventListener('pointercancel', endPointer);
+els.mapStage.addEventListener('wheel', (e) => {
+e.preventDefault();
+const pt = clientToLocal(e.clientX, e.clientY);
+const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+zoomAt(factor, pt.x, pt.y);
+}, { passive: false });
+els.mapStage.addEventListener('dblclick', (e) => {
+if (e.target.closest('.map-controls') || e.target.closest('.map-pin')) return;
+const pt = clientToLocal(e.clientX, e.clientY);
+zoomAt(1.6, pt.x, pt.y);
+});
+}
+// Pin Selection & Drawer Rendering
+function selectPin(pinId, shouldFly) {
+const pack = state.cache[state.map];
+if (!pack) return;
+const pin = pack.pins.find((p) => p.id === pinId);
+if (!pin) return;
+state.selectedPinId = pin.id;
+if (state.quizMode) {
+state.quizRevealed.add(pin.id);
+}
+renderDrawer(pin);
+els.drawer.classList.add('open');
+if (shouldFly) {
+flyToPin(pin, 2.8);
+} else {
+scheduleRender();
+}
+}
+function closeDrawer() {
+els.drawer.classList.remove('open');
+state.selectedPinId = null;
+scheduleRender();
+setTimeout(() => { measureStage(); scheduleRender(); }, 240);
+}
+function checkAutoMaster(pin) {
+if (!pin.mcqs || !pin.mcqs.length) return;
+const allCorrect = pin.mcqs.every((m) => state.mcqAnswers[m.id] && state.mcqAnswers[m.id].correct);
+if (allCorrect && !state.mastered[pin.id]) {
+state.mastered[pin.id] = true;
+savePrefs();
+updateMasteredChip();
+scheduleRender();
+}
+}
+function renderDrawer(pin, preserveScroll) {
+const filtered = getFilteredPins();
+const idx = filtered.findIndex((p) => p.id === pin.id);
+els.stepCount.textContent = idx >= 0
+? `${toBnNum(idx + 1)} / ${toBnNum(filtered.length)}`
+: `${toBnNum(filtered.length)} পিন`;
+const isMastered = Boolean(state.mastered[pin.id]);
+const badges = [];
+badges.push(
+`<span class="badge-chip" style="background:${escapeHtml(pin.color)}22;color:${escapeHtml(pin.color)};border:1px solid ${escapeHtml(pin.color)}55;">` +
+`${pin.layerIcon ? escapeHtml(pin.layerIcon) + ' ' : ''}${escapeHtml(pin.layerName)}</span>`
+);
+if (pin.hy) {
+badges.push(`<span class="badge-chip" style="background:var(--amber-soft);color:var(--amber);border:1px solid rgba(245,158,11,0.4);">⭐ High-Yield</span>`);
+}
+if (isMastered) {
+badges.push(`<span class="badge-chip" style="background:var(--emerald-soft);color:var(--emerald);border:1px solid rgba(16,185,129,0.4);">✅ আয়ত্তকৃত</span>`);
+}
+els.drawerBadges.innerHTML = badges.join('');
+els.drawerTitle.textContent = pin.name;
+els.drawerSub.textContent = [
+pin.nameEn,
+`${pin.lat.toFixed(2)}°${pin.lat >= 0 ? 'N' : 'S'}, ${Math.abs(pin.lng).toFixed(2)}°${pin.lng >= 0 ? 'E' : 'W'}`
+].filter(Boolean).join(' • ');
+const body = [];
+if (pin.shortFact) {
+body.push(`<div class="short-fact-box">${escapeHtml(pin.shortFact)}</div>`);
+}
+if (pin.facts && pin.facts.length) {
+body.push(`<ul class="facts-list" style="--pin-accent:${escapeHtml(pin.color)}">` +
+pin.facts.map((f) => `<li>${escapeHtml(f)}</li>`).join('') +
+`</ul>`);
+}
+if (pin.trap) {
+body.push(
+`<div class="trap-box">` +
+`<div class="trap-label">⚠️ DU ট্র্যাপ</div>` +
+`<div class="trap-text">${escapeHtml(pin.trap)}</div>` +
+`</div>`
+);
+}
+// Inline MCQ Runner
+if (pin.mcqs && pin.mcqs.length) {
+const solvedCnt = pin.mcqs.filter((m) => state.mcqAnswers[m.id] && state.mcqAnswers[m.id].correct).length;
+body.push(
+`<div class="mcq-section">` +
+`<div class="mcq-sec-head">` +
+`<span class="mcq-sec-title">🧠 অনুশীলন করুন (${toBnNum(pin.mcqs.length)}টি MCQ)</span>` +
+`<span style="font-size:11.5px;color:var(--emerald);font-weight:700;">সঠিক: ${toBnNum(solvedCnt)}/${toBnNum(pin.mcqs.length)}</span>` +
+`</div>` +
+pin.mcqs.map((m, mi) => renderMcqCardHtml(m, mi)).join('') +
+`</div>`
+);
+}
+body.push(
+`<button class="master-btn ${isMastered ? 'is-mastered' : ''}" id="btnToggleMaster">` +
+(isMastered ? '✅ আয়ত্তকৃত হিসেবে চিহ্নিত (আনমার্ক করুন)' : '✓ এই পিনটি আয়ত্তকৃত হিসেবে চিহ্নিত করুন') +
+`</button>`
+);
+const prevScrollTop = preserveScroll ? els.drawerBody.scrollTop : 0;
+els.drawerBody.innerHTML = body.join('');
+els.drawerBody.scrollTop = prevScrollTop;
+// Wire MCQ option clicks
+els.drawerBody.querySelectorAll('.mcq-opt').forEach((btn) => {
+btn.addEventListener('click', () => {
+const mcqId = btn.dataset.mcq;
+const optIdx = Number(btn.dataset.opt);
+const mcq = pin.mcqs.find((m) => m.id === mcqId);
+if (!mcq) return;
+state.mcqAnswers[mcqId] = { chosen: optIdx, correct: optIdx === Number(mcq.a) };
+savePrefs();
+checkAutoMaster(pin);
+renderDrawer(pin, true);
+});
+});
+// Wire manual mastered toggle
+const btnM = $('btnToggleMaster');
+if (btnM) {
+btnM.addEventListener('click', () => {
+if (state.mastered[pin.id]) delete state.mastered[pin.id];
+else state.mastered[pin.id] = true;
+savePrefs();
+updateMasteredChip();
+renderDrawer(pin, true);
+scheduleRender();
+});
+}
+}
+function renderMcqCardHtml(m, idx) {
+const ans = state.mcqAnswers[m.id];
+const answered = Boolean(ans);
+const correctIdx = Number(m.a);
+const optsHtml = (m.o || []).map((optText, oi) => {
+let cls = 'mcq-opt';
+if (answered) {
+if (oi === correctIdx) cls += ' correct';
+else if (oi === ans.chosen && !ans.correct) cls += ' wrong';
+}
+return `<button class="${cls}" data-mcq="${escapeHtml(m.id)}" data-opt="${oi}" ${answered ? 'disabled' : ''}>` +
+`<span style="font-weight:800;opacity:0.75;">${OPT_LABELS[oi] || (oi + 1)}.</span>` +
+`<span>${escapeHtml(optText)}</span></button>`;
+}).join('');
+return (
+`<div class="mcq-card">` +
+`<div class="mcq-meta">` +
+`<span>প্রশ্ন ${toBnNum(idx + 1)}</span>` +
+(m.p || m.du ? `<span class="du-tag">${escapeHtml(m.p || 'DU PYQ')}</span>` : '') +
+`</div>` +
+`<div class="mcq-q">${escapeHtml(m.q)}</div>` +
+`<div class="mcq-opts">${optsHtml}</div>` +
+(answered && m.e ? `<div class="mcq-exp">💡 ${escapeHtml(m.e)}</div>` : '') +
+`</div>`
+);
+}
+function stepPin(dir) {
+const list = getFilteredPins();
+if (!list.length) return;
+const curIdx = list.findIndex((p) => p.id === state.selectedPinId);
+const nextIdx = curIdx < 0
+? 0
+: (curIdx + dir + list.length) % list.length;
+selectPin(list[nextIdx].id, true);
+}
+// Map Switching
+function switchMap(mapKey) {
+if (state.map === mapKey && state.cache[mapKey]) return;
+state.map = mapKey;
+const firstLayer = state.cache[mapKey] && state.cache[mapKey].layers[0];
+state.layer = firstLayer ? firstLayer.id : 'all';
+state.selectedPinId = null;
+els.drawer.classList.remove('open');
+els.btnMapBd.classList.toggle('active', mapKey === 'bangladesh');
+els.btnMapWorld.classList.toggle('active', mapKey === 'world');
+renderBaseSvg(mapKey);
+renderLayerBar();
+rebuildPinNodes();
+resetView(false);
+}
+// Search Modal
+function openSearch() {
+els.searchBackdrop.classList.add('open');
+els.searchInput.value = '';
+renderSearchResults('');
+setTimeout(() => els.searchInput.focus(), 40);
+}
+function closeSearch() {
+els.searchBackdrop.classList.remove('open');
+}
+function renderSearchResults(query) {
+const q = query.trim().toLowerCase();
+const allPins = [
+...(state.cache.bangladesh ? state.cache.bangladesh.pins : []),
+...(state.cache.world ? state.cache.world.pins : [])
+];
+let matches = allPins;
+if (q) {
+matches = allPins.filter((p) =>
+p.name.toLowerCase().includes(q) ||
+(p.nameEn && p.nameEn.toLowerCase().includes(q)) ||
+p.shortFact.toLowerCase().includes(q) ||
+p.layerName.toLowerCase().includes(q) ||
+p.trap.toLowerCase().includes(q) ||
+p.facts.some((f) => f.toLowerCase().includes(q))
+);
+} else {
+// Default: show active map HY pins first
+matches = allPins.filter((p) => p.map === state.map).sort((a, b) => Number(b.hy) - Number(a.hy));
+}
+const top = matches.slice(0, 35);
+if (!top.length) {
+els.searchResults.innerHTML = `<div style="padding:18px;text-align:center;color:var(--text-muted);">কোনো পিন পাওয়া যায়নি</div>`;
+return;
+}
+els.searchResults.innerHTML = top.map((p) =>
+`<button class="sres-item" data-map="${p.map}" data-id="${escapeHtml(p.id)}">` +
+`<span class="sres-dot" style="background:${escapeHtml(p.color)}"></span>` +
+`<div style="min-width:0;flex:1;">` +
+`<div class="sres-title">${p.hy ? '⭐ ' : ''}${escapeHtml(p.name)}</div>` +
+`<div class="sres-sub">${escapeHtml(p.shortFact || p.layerName)}</div>` +
+`</div>` +
+`<span class="sres-map">${p.map === 'bangladesh' ? '🇧🇩 BD' : '🌍 বিশ্ব'}</span>` +
+`</button>`
+).join('');
+}
+// Event Wiring
+function bindEvents() {
+els.btnMapBd.addEventListener('click', () => switchMap('bangladesh'));
+els.btnMapWorld.addEventListener('click', () => switchMap('world'));
+els.layerBar.addEventListener('click', (e) => {
+const hyBtn = e.target.closest('#btnHyFilter');
+if (hyBtn) {
+state.hyOnly = !state.hyOnly;
+renderLayerBar();
+rebuildPinNodes();
+return;
+}
+const pill = e.target.closest('.lpill[data-layer]');
+if (pill) {
+state.layer = pill.dataset.layer;
+renderLayerBar();
+rebuildPinNodes();
+}
+});
+els.btnQuiz.addEventListener('click', () => {
+state.quizMode = !state.quizMode;
+state.quizRevealed.clear();
+els.btnQuiz.classList.toggle('active', state.quizMode);
+els.quizBanner.classList.toggle('show', state.quizMode);
+scheduleRender();
+});
+els.btnTheme.addEventListener('click', () => {
+state.theme = state.theme === 'dark' ? 'light' : 'dark';
+applyTheme();
+savePrefs();
+});
+els.btnFont.addEventListener('click', () => {
+state.fontStep = (state.fontStep + 1) % 3;
+applyFontScale();
+savePrefs();
+scheduleRender();
+});
+els.btnRotate.addEventListener('click', () => {
+state.rotation = state.rotation === 0 ? 90 : state.rotation === 90 ? 270 : 0;
+applyRotation();
+});
+els.btnDensity.addEventListener('click', () => {
+state.density = state.density === 'auto' ? 'all' : state.density === 'all' ? 'dots' : 'auto';
+updateDensityBtn();
+savePrefs();
+scheduleRender();
+});
+els.btnZoomIn.addEventListener('click', () => {
+measureStage();
+zoomAt(1.45, state.cw / 2, state.ch / 2);
+});
+els.btnZoomOut.addEventListener('click', () => {
+measureStage();
+zoomAt(1 / 1.45, state.cw / 2, state.ch / 2);
+});
+els.btnReset.addEventListener('click', () => resetView(true));
+els.btnCloseDrawer.addEventListener('click', closeDrawer);
+els.btnPrevPin.addEventListener('click', () => stepPin(-1));
+els.btnNextPin.addEventListener('click', () => stepPin(1));
+els.btnSearch.addEventListener('click', openSearch);
+els.btnCloseSearch.addEventListener('click', closeSearch);
+els.searchBackdrop.addEventListener('click', (e) => {
+if (e.target === els.searchBackdrop) closeSearch();
+});
+els.searchInput.addEventListener('input', () => renderSearchResults(els.searchInput.value));
+els.searchResults.addEventListener('click', (e) => {
+const item = e.target.closest('.sres-item');
+if (!item) return;
+const targetMap = item.dataset.map;
+const targetId = item.dataset.id;
+closeSearch();
+if (targetMap !== state.map) {
+switchMap(targetMap);
+} else if (state.layer !== 'all' || state.hyOnly) {
+state.layer = 'all';
+state.hyOnly = false;
+renderLayerBar();
+rebuildPinNodes();
+}
+selectPin(targetId, true);
+});
+els.btnRetry.addEventListener('click', bootData);
+window.addEventListener('resize', () => {
+measureStage();
+scheduleRender();
+});
+window.addEventListener('keydown', (e) => {
+if (e.key === 'Escape') {
+if (els.searchBackdrop.classList.contains('open')) closeSearch();
+else if (els.drawer.classList.contains('open')) closeDrawer();
+} else if (e.key === '/' && !els.searchBackdrop.classList.contains('open')) {
+e.preventDefault();
+openSearch();
+}
+});
+}
+async function bootData() {
+els.loader.classList.remove('hidden');
+els.loaderMsg.textContent = "Zubair's GK মানচিত্র লোড হচ্ছে...";
+els.btnRetry.style.display = 'none';
+try {
+const res = await fetch('./maps_data.json', { cache: 'default' });
+if (!res.ok) throw new Error('HTTP ' + res.status);
+const json = await res.json();
+state.data = json;
+normalizeDataset(json);
+renderBaseSvg(state.map);
+renderLayerBar();
+rebuildPinNodes();
+resetView(false);
+els.loader.classList.add('hidden');
+} catch (err) {
+els.loaderMsg.textContent = 'মানচিত্র ডেটা লোড করা যায়নি (' + (err.message || 'Network error') + ')';
+els.btnRetry.style.display = 'inline-flex';
+}
+}
+function registerSw() {
+if ('serviceWorker' in navigator) {
+navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+}
+// Init
+loadPrefs();
+applyTheme();
+applyFontScale();
+updateDensityBtn();
+setupPanZoom();
+bindEvents();
+registerSw();
+bootData();
+})();
+</script>
+</body>
+</html>
